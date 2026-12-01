@@ -1,0 +1,95 @@
+depth	status	content_type	size_or_server	url	found_in
+3	skipped			about:blank	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+3	skipped			data:image/webp;base64,	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	skipped			http://a	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			http://a/c%20d?a=1&c=3	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			http://localhost	https://chikiigame.com/js/vendors.05edea3c.js
+4	skipped			http://nginx.com/	https://api-beta.chikiigame.com
+4	skipped			http://nginx.org/	https://api-beta.chikiigame.com
+2	skipped			http://www.apache.org/licenses/LICENSE-2.0	https://chikiigame.com/js/vendors.05edea3c.js
+2	404	text/html	cloudflare	http://www.chikiigame.com/cdn-cgi/l/email-protection	http://www.chikiigame.com/m/userAgreements/index.html
+2	200	application/javascript	cloudflare	http://www.chikiigame.com/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js	http://www.chikiigame.com/m/userAgreements/index.html
+1	200	text/html	cloudflare	http://www.chikiigame.com/m/privacy/index.html	https://chikiigame.com/
+1	200	text/html	cloudflare	http://www.chikiigame.com/m/userAgreements/index.html	https://chikiigame.com/
+2	skipped			http://www.w3.org/1998/Math/MathML	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			http://www.w3.org/1999/xlink	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			http://www.w3.org/2000/svg	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			http://x	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://a	https://chikiigame.com/js/vendors.05edea3c.js
+3	200	text/html	nginx	https://api-beta.chikiigame.com	https://www.chikiigame.com/m/chikiiwebprod/app.4878f0b686eba080.js
+2	405	text/plain	19 nginx	https://api-beta.chikiigame.com/proxyyun	https://chikiigame.com/js/app.152a588e.js
+2	405	text/plain	19 nginx	https://api-prod-v2.chikiigame.com/proxyyun	https://chikiigame.com/js/app.152a588e.js
+3	404	text/html	nginx	https://api-prod.chikiigame.com	https://www.chikiigame.com/m/chikiiwebprod/app.4878f0b686eba080.js
+2	skipped			https://api.caijiyouxi.com/proxyyun	https://chikiigame.com/js/app.152a588e.js
+2	skipped			https://apis.google.com/js/api.js?onload=%{onload}	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://apis.google.com/js/client.js?onload=%{onload}	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://apps.apple.com/app/chikiigame/id6756096171	https://chikiigame.com/js/app.152a588e.js
+2	skipped			https://caijigame-8ed8c.firebaseio.com	https://chikiigame.com/js/app.152a588e.js
+3	200	text/html	cloudflare	https://chikiigame.com	https://www.chikiigame.com/m/chikiiwebprod/app.4878f0b686eba080.js
+0	200	text/html	cloudflare	https://chikiigame.com/	
+2	404	text/html	cloudflare	https://chikiigame.com/chikiiRecharge/index.html	https://chikiigame.com/js/app.152a588e.js
+1	200	text/css	cloudflare	https://chikiigame.com/css/app.586a9a69.css	https://chikiigame.com/
+1	200	text/css	cloudflare	https://chikiigame.com/css/vendors.065ae69d.css	https://chikiigame.com/
+1	200	application/javascript	cloudflare	https://chikiigame.com/js/app.152a588e.js	https://chikiigame.com/
+2	404	text/html	cloudflare	https://chikiigame.com/js/app.152a588e.js.map	https://chikiigame.com/js/app.152a588e.js
+1	200	application/javascript	cloudflare	https://chikiigame.com/js/vendors.05edea3c.js	https://chikiigame.com/
+2	404	text/html	cloudflare	https://chikiigame.com/js/vendors.05edea3c.js.map	https://chikiigame.com/js/vendors.05edea3c.js
+2	404	text/html	cloudflare	https://chikiigame.com/n	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://connect.facebook.net/en_US/sdk.js	https://chikiigame.com/js/app.152a588e.js
+3	skipped			https://devtools.vuejs.org/guide/installation.html	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	skipped			https://feross.org	https://chikiigame.com/js/vendors.05edea3c.js
+3	skipped			https://feross.org/opensource	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	skipped			https://firebase.googleapis.com/v1alpha/projects/-/apps/{app-id}/webConfig	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://firebaseinstallations.googleapis.com/v1	https://chikiigame.com/js/vendors.05edea3c.js
+3	skipped			https://fpjs.dev/pro	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	skipped			https://github.com/facebook/regenerator/blob/main/LICENSE	https://chikiigame.com/js/vendors.05edea3c.js
+3	skipped			https://github.com/nodeca/js-yaml	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	skipped			https://github.com/rollup/@rollup/plugin-node-resolve	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://github.com/zloirock/core-js	https://chikiigame.com/js/vendors.05edea3c.js
+3	skipped			https://github.com/zloirock/core-js/blob/v3.29.0/LICENSE	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	skipped			https://github.com/zloirock/core-js/blob/v3.37.1/LICENSE	https://chikiigame.com/js/vendors.05edea3c.js
+3	skipped			https://hm.baidu.com/hm.js?	https://www.chikiigame.com/m/chikiiwebprod/app.4878f0b686eba080.js
+1	skipped			https://hm.baidu.com/hm.js?3187ce6c08418e81f0ad2f4119de9985	https://chikiigame.com/
+2	skipped			https://identitytoolkit.googleapis.com/v2/	https://chikiigame.com/js/vendors.05edea3c.js
+3	skipped			https://m1.openfpcdn.io/fingerprintjs/v3.3.6/npm-monitoring	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+3	skipped			https://pinia.vuejs.org	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+3	skipped			https://pinia.vuejs.org/logo.svg	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	skipped			https://play.google.com/store/apps/details?id=com.chikii.game	https://chikiigame.com/js/app.152a588e.js
+2	skipped			https://pre-api.caiji188.com/proxyyun	https://chikiigame.com/js/app.152a588e.js
+2	200	application/vnd.android.package-archive	195772857 cloudflare	https://res.chikiigame.com/download/Chikii.apk	https://chikiigame.com/js/app.152a588e.js
+2	skipped			https://securetoken.googleapis.com/v1/token	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://staging-identitytoolkit.sandbox.googleapis.com/identitytoolkit/v3/relyingparty/	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://staging-identitytoolkit.sandbox.googleapis.com/v2/	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://staging-securetoken.sandbox.googleapis.com/v1/token	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://staging-www.sandbox.googleapis.com/identitytoolkit/v3/relyingparty/	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://test-identitytoolkit.sandbox.googleapis.com/v2/	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://test-securetoken.sandbox.googleapis.com/v1/token	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://webpack.js.org/configuration/resolve/#resolvemainfields	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://www-googleapis-test.sandbox.google.com/identitytoolkit/v3/relyingparty/	https://chikiigame.com/js/vendors.05edea3c.js
+3	200	text/html	cloudflare	https://www.chikiigame.com	https://www.chikiigame.com/m/chikiiwebprod/app.4878f0b686eba080.js
+2	200	text/html	cloudflare	https://www.chikiigame.com/	http://www.chikiigame.com/m/privacy/index.html
+3	404	text/html	cloudflare	https://www.chikiigame.com/assets/elements.bundle.min.js	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+4	404	text/html	cloudflare	https://www.chikiigame.com/chikiiRecharge/index.html	https://www.chikiigame.com/js/app.152a588e.js
+3	200	text/css	cloudflare	https://www.chikiigame.com/css/app.586a9a69.css	https://www.chikiigame.com/
+3	200	text/css	cloudflare	https://www.chikiigame.com/css/vendors.065ae69d.css	https://www.chikiigame.com/
+3	200	application/javascript	cloudflare	https://www.chikiigame.com/js/app.152a588e.js	https://www.chikiigame.com/
+4	404	text/html	cloudflare	https://www.chikiigame.com/js/app.152a588e.js.map	https://www.chikiigame.com/js/app.152a588e.js
+3	200	application/javascript	cloudflare	https://www.chikiigame.com/js/vendors.05edea3c.js	https://www.chikiigame.com/
+4	404	text/html	cloudflare	https://www.chikiigame.com/js/vendors.05edea3c.js.map	https://www.chikiigame.com/js/vendors.05edea3c.js
+3	404	text/html	cloudflare	https://www.chikiigame.com/m/chikiiwebprod/$%7Bi%7D	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+3	404	text/html	cloudflare	https://www.chikiigame.com/m/chikiiwebprod/$%7Bi%7D/	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	200	application/javascript	cloudflare	https://www.chikiigame.com/m/chikiiwebprod/app.4878f0b686eba080.js	https://www.chikiigame.com/m/chikiiwebprod/index.html#/GameLibrary
+3	200	application/octet-stream	575139 cloudflare	https://www.chikiigame.com/m/chikiiwebprod/app.4878f0b686eba080.js.map	https://www.chikiigame.com/m/chikiiwebprod/app.4878f0b686eba080.js
+2	200	application/javascript	cloudflare	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js	https://www.chikiigame.com/m/chikiiwebprod/index.html#/GameLibrary
+3	200	application/octet-stream	6425847 cloudflare	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js.map	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+2	200	text/css	cloudflare	https://www.chikiigame.com/m/chikiiwebprod/css/app.cb1a37a9.css	https://www.chikiigame.com/m/chikiiwebprod/index.html#/GameLibrary
+2	200	text/css	cloudflare	https://www.chikiigame.com/m/chikiiwebprod/css/chunk-vendors.c2e2cc39.css	https://www.chikiigame.com/m/chikiiwebprod/index.html#/GameLibrary
+2	206	image/webp	bytes 0-1023/27410 cloudflare	https://www.chikiigame.com/m/chikiiwebprod/favicon.webp	https://www.chikiigame.com/m/chikiiwebprod/index.html#/GameLibrary
+1	200	text/html	cloudflare	https://www.chikiigame.com/m/chikiiwebprod/index.html#/GameLibrary	https://chikiigame.com/
+3	404	text/html	cloudflare	https://www.chikiigame.com/m/chikiiwebprod/pinia-state.json	https://www.chikiigame.com/m/chikiiwebprod/chunk-vendors.ad75c15df7e0c38b.js
+4	404	text/html	cloudflare	https://www.chikiigame.com/n	https://www.chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://www.google.com/recaptcha/api.js?onload=%{onload}&render=explicit&hl=%{hl}	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://www.googleapis.com/identitytoolkit/v3/relyingparty/	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			https://www.googletagmanager.com/gtag/js	https://chikiigame.com/js/vendors.05edea3c.js
+2	skipped			kcnative://go	https://chikiigame.com/js/app.152a588e.js
+3	skipped			mailto:	http://www.chikiigame.com/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js
