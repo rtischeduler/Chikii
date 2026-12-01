@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chikii</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1117;--panel:#181b24;--line:#272b38;--text:#e8eaf0;--mut:#8b91a3;--acc:#7c5cff;--acc2:#a18bff}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f5f6fa;--panel:#fff;--line:#e1e4ee;--text:#1b1e29;--mut:#697086;--acc:#6a4cf0;--acc2:#5a3fd8}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:20px;letter-spacing:.3px;color:var(--acc2)}
+#searchForm{flex:1;display:flex;max-width:560px}
+input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+input:focus{outline:2px solid var(--acc);outline-offset:-1px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:8px 14px;border-radius:10px}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar{display:flex;gap:8px;align-items:center}#who{color:var(--mut);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:1200px;margin:0 auto;padding:16px}
+#tags{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:thin}
+.chip{white-space:nowrap;border-radius:999px;padding:6px 14px}.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#status{color:var(--mut);min-height:22px;font-size:13px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.thumb{aspect-ratio:16/10;background:linear-gradient(135deg,var(--line),var(--bg))}.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.meta{padding:10px 12px}.meta h3{margin:0 0 2px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta p{margin:0;color:var(--mut);font-size:12px;min-height:17px}
+.pill{display:inline-block;margin-top:6px;background:var(--acc);color:#fff;border-radius:6px;padding:0 6px;font-size:11px}
+#empty{color:var(--mut);text-align:center;padding:40px}
+#more{display:block;margin:18px auto}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);padding:20px;width:min(380px,92vw)}
+dialog::backdrop{background:#0009}
+.tabs{display:flex;gap:6px;margin-bottom:14px}.tabs button{flex:1}.tabs .on{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:8px;margin-bottom:10px}label{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}
+#authErr{color:#ff6b7a;min-height:20px;font-size:13px}#authHint{color:var(--mut);font-size:12px;margin:0 0 8px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none!important}
+@media (max-width:560px){.logo{display:none}#who{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">Chikii</span>
+  <form id="searchForm"><input id="q" type="search" placeholder="Search games" autocomplete="off"></form>
+  <div class="bar" id="guest"><button id="btnIn">Sign in</button><button id="btnUp" class="primary">Sign up</button></div>
+  <div class="bar" id="user" hidden><span id="who"></span><button id="btnOut">Sign out</button></div>
+</header>
+<main>
+  <div id="tags"></div>
+  <div id="status"></div>
+  <div id="grid"></div>
+  <div id="empty" hidden>No games found.</div>
+  <button id="more" hidden>Load more</button>
+</main>
+<dialog id="dlg">
+  <div class="tabs"><button id="tabIn" type="button">Sign in</button><button id="tabUp" type="button">Sign up</button></div>
+  <form id="authForm">
+    <div><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div>
+    <div id="pwRow" style="margin-top:10px"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+    <div id="codeRow" style="margin-top:10px" hidden><label for="code">Email code</label><div class="row"><input id="code" inputmode="numeric" autocomplete="one-time-code"><button id="sendCode" type="button">Send code</button></div></div>
+    <p id="authHint"></p>
+    <div id="authErr"></div>
+    <div class="row" style="margin:6px 0 0"><button id="authClose" type="button">Cancel</button><button id="authSubmit" class="primary" style="flex:1">Sign in</button></div>
+  </form>
+</dialog>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/protobufjs@7.2.6/dist/light/protobuf.min.js"></script>
+<script type="module">
+const BAD_KEY = "WB_BAD";
+const BAD_TTL_MS = 6 * 3600000;
+
+function createBadList({ storage, now = () => Date.now(), ttl = BAD_TTL_MS, key = (entry) => String(entry) } = {}) {
+  const box = () => {
+    try { return storage || globalThis.localStorage || null; } catch { return null; }
+  };
+  const read = () => {
+    const s = box();
+    if (!s) return {};
+    try {
+      const v = JSON.parse(s.getItem(BAD_KEY));
+      return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch { return {}; }
+  };
+  const live = () => {
+    const t = now(), out = {};
+    for (const [k, ts] of Object.entries(read())) if (typeof ts === "number" && t - ts < ttl) out[k] = ts;
+    return out;
+  };
+  return {
+    has: (entry) => Object.hasOwn(live(), key(entry)),
+    add(entry) {
+      const s = box();
+      if (!s) return;
+      const v = live();
+      v[key(entry)] = now();
+      try { s.setItem(BAD_KEY, JSON.stringify(v)); } catch {}
+    },
+    clear() {
+      const s = box();
+      try { if (s) s.removeItem(BAD_KEY); } catch {}
+    },
+  };
+}
+
+const KSTUFF = "lotsacookie/kstuff";
+const STORAGE = "TongSherbet/storage";
+const LIST_PATH = "Assets/json/wss.json";
+const jsd = (repo) => [
+  `https://cdn.jsdelivr.net/gh/${repo}@main/`,
+  `https://fastly.jsdelivr.net/gh/${repo}@main/`,
+  `https://gcore.jsdelivr.net/gh/${repo}@main/`,
+];
+const KSTUFF_MIRRORS = [...jsd(KSTUFF), `https://raw.githubusercontent.com/${KSTUFF}/main/`, `https://cdn.statically.io/gh/${KSTUFF}/main/`];
+const STORAGE_MIRRORS = [...jsd(STORAGE), `https://raw.githubusercontent.com/${STORAGE}/main/`];
+const BUILTIN = [
+  "cdn.northstreetumc.org", "cdn.vipersfutbol.com", "cdn.pcesc.org", "cdn.kcchallengevbc.com",
+  "cdn.slcbmooc.org", "cdn.topstargym.net", "cdn.goaplytexas.org", "cdn.clearfieldswimming.com",
+  "wss://athollcottage.com/connection/", "wss://api.personalloanonline.net/ws/",
+  "wss://kristenblackburnvolleyballcamps.com/socket/", "wss://southpadreislandkiteboarding.com/socket/",
+];
+const FALLBACK = "wss://api.personalloanonline.net/ws/";
+
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
+const WSS_RE = /^wss:\/\/[a-z0-9.-]+(:\d{1,5})?(\/[\w\-./]*)?$/i;
+const isBackup = (e) => e.includes("://");
+const toWss = (e) => {
+  e = String(e || "").trim();
+  if (!e) return null;
+  const u = isBackup(e) ? e : `wss://${e}/`;
+  return u.endsWith("/") ? u : u + "/";
+};
+const bad = createBadList({ key: toWss });
+function decodeLoaderList(src, hostRe, wssRe, max, depth = 0) {
+  if (depth > 3 || typeof src !== "string") return [];
+  let code = null;
+  try {
+    const stub = new Proxy({}, { get: () => (a) => { if (code === null && typeof a === "string") code = a; } });
+    new Function("globalThis", src)(stub);
+  } catch {}
+  if (!code) return [];
+  const arrays = code.match(/\[(?:\s*"[^"\\]{3,120}"\s*,?)+\s*\]/g) || [];
+  for (const arr of arrays) {
+    let vals;
+    try { vals = JSON.parse(arr.replace(/,\s*\]$/, "]")); } catch { continue; }
+    const out = [];
+    for (const v of vals) {
+      const value = String(v).trim();
+      if ((hostRe.test(value) || wssRe.test(value)) && !out.includes(value)) out.push(value);
+      if (out.length >= max) break;
+    }
+    if (out.length >= 3 && out.length >= vals.length * 0.6) return out;
+  }
+  return decodeLoaderList(code, hostRe, wssRe, max, depth + 1);
+}
+function parseServerList(src, decode = (s) => decodeLoaderList(s, HOST_RE, WSS_RE, 32)) {
+  if (typeof src !== "string") return [];
+  const text = src.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  const block = text.match(/serverList\s*=\s*\[([\s\S]*?)\]\s*[;,]/);
+  if (!block) return decode(src);
+  const item = /(["'])((?:\\.|(?!\1)[^\\])*)\1(\s*\.split\(\s*(?:""|'')\s*\)\s*\.reverse\(\)\s*\.join\(\s*(?:""|'')\s*\))?/g;
+  const out = [];
+  let m;
+  while ((m = item.exec(block[1]))) {
+    const value = (m[3] ? [...m[2]].reverse().join("") : m[2]).trim();
+    if ((HOST_RE.test(value) || WSS_RE.test(value)) && !out.includes(value)) out.push(value);
+    if (out.length >= 32) break;
+  }
+  return out;
+}
+function decodeInSandbox(src, ms = 4000) {
+  return new Promise((resolve) => {
+    const f = document.createElement("iframe");
+    f.sandbox = "allow-scripts";
+    f.style.display = "none";
+    const done = (v) => { clearTimeout(t); removeEventListener("message", on); f.remove(); resolve(v); };
+    const t = setTimeout(() => done([]), ms);
+    const on = (e) => { if (e.source === f.contentWindow && e.data && e.data.wbDecoded) done(e.data.list || []); };
+    addEventListener("message", on);
+    f.srcdoc = `<script>const decode=${decodeLoaderList.toString()};` +
+      `addEventListener("message",e=>{let l=[];try{l=decode(e.data.src,new RegExp(e.data.h,"i"),new RegExp(e.data.w,"i"),32)}catch{}` +
+      `parent.postMessage({wbDecoded:1,list:l},"*")});parent.postMessage({wbReady:1},"*")<\/script>`;
+    const ready = (e) => {
+      if (e.source !== f.contentWindow || !e.data || !e.data.wbReady) return;
+      removeEventListener("message", ready);
+      f.contentWindow.postMessage({ src, h: HOST_RE.source, w: WSS_RE.source }, "*");
+    };
+    addEventListener("message", ready);
+    document.body.append(f);
+  });
+}
+const parseInBrowser = async (src) => parseServerList(src, (s) => decodeInSandbox(s));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+async function fetchWith(url, type, ms = 4000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store", signal: c.signal });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r[type]();
+  } finally { clearTimeout(t); }
+}
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const b64ToText = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.trim()), (c) => c.charCodeAt(0)));
+function parseWispList(json) {
+  const b64 = Array.isArray(json) ? json.find((v) => typeof v === "string" && v.trim()) : json;
+  if (typeof b64 !== "string") return [];
+  let data;
+  try { data = JSON.parse(b64ToText(b64)); } catch { return []; }
+  const out = [];
+  (function walk(v) {
+    if (typeof v === "string" && /^wss:\/\//i.test(v.trim())) out.push(v.trim());
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  })(data);
+  return [...new Set(out)];
+}
+async function fetchWispList(mirrors = KSTUFF_MIRRORS) {
+  try { return parseWispList(await Promise.any(mirrors.map((m) => fetchWith(m + LIST_PATH, "json", 5000)))); }
+  catch { return []; }
+}
+async function syncStorageList(mirrors = STORAGE_MIRRORS) {
+  const cached = store.get("WB_SYNC");
+  const cachedList = cached && Array.isArray(cached.list) ? cached.list.filter((u) => HOST_RE.test(u) || WSS_RE.test(u)) : [];
+  if (cachedList.length && Date.now() - (cached.ts || 0) < 3600000) return cachedList;
+  const failed = store.get("WB_SYNCF");
+  if (failed && Date.now() - (failed.ts || 0) < 600000) return cachedList;
+  for (const m of mirrors) {
+    try {
+      const list = await parseInBrowser(await fetchWith(m + "loader.js", "text", 3500));
+      if (!list.length) throw new Error("no servers in loader.js");
+      store.set("WB_SYNC", { ts: Date.now(), list });
+      return list;
+    } catch (e) { console.warn("[wisp] storage sync failed:", m, e && e.message || e); }
+  }
+  store.set("WB_SYNCF", { ts: Date.now() });
+  return cachedList;
+}
+function probeWisp(entry, timeoutMs = 3000) {
+  return new Promise((resolve) => {
+    let ws;
+    try { ws = new WebSocket(toWss(entry)); } catch { return resolve(null); }
+    ws.binaryType = "arraybuffer";
+    let connected = false, sentAt = 0;
+    const streamId = (Math.floor(Math.random() * 0xFFFFFFFE) + 1) >>> 0;
+    const finish = (ping) => { clearTimeout(timer); ws.onmessage = ws.onerror = ws.onclose = null; try { ws.close(); } catch {} resolve(ping); };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    ws.onmessage = (e) => {
+      if (!(e.data instanceof ArrayBuffer) || e.data.byteLength < 5) return;
+      const v = new DataView(e.data), type = v.getUint8(0), stream = v.getUint32(1, true);
+      if (!connected) {
+        if (type === 5 && stream === 0) ws.send(new Uint8Array([5, 0, 0, 0, 0, 2, 1]));
+        else if (type === 3 && stream === 0) {
+          connected = true;
+          const host = new TextEncoder().encode("127.0.0.1");
+          const buf = new ArrayBuffer(8 + host.length), dv = new DataView(buf);
+          dv.setUint8(0, 1); dv.setUint32(1, streamId, true); dv.setUint8(5, 1); dv.setUint16(6, 69, true);
+          new Uint8Array(buf).set(host, 8);
+          sentAt = performance.now();
+          ws.send(buf);
+        }
+        return;
+      }
+      if (stream === streamId) finish(Math.round(performance.now() - sentAt));
+    };
+    ws.onerror = ws.onclose = () => finish(null);
+  });
+}
+
+async function firstAlive(entries, say, label, waveSize = 6) {
+  const alive = [];
+  for (let i = 0; i < entries.length && !alive.length; i += waveSize) {
+    const wave = entries.slice(i, i + waveSize);
+    say(`${label} (${Math.min(i + waveSize, entries.length)}/${entries.length})…`);
+    const pings = await Promise.all(wave.map((e) => probeWisp(e)));
+    wave.forEach((e, j) => { if (pings[j] !== null) alive.push({ entry: e, ping: pings[j] }); });
+  }
+  return alive.sort((a, b) => a.ping - b.ping)[0] || null;
+}
+function provisionalWisp(network) {
+  const last = store.get("WB_LAST");
+  const url = toWss(last && last.entry && !bad.has(last.entry) ? last.entry : FALLBACK);
+  network.set_websocket(url);
+  return url;
+}
+async function pickWisp(network, say = () => {}, opts = {}) {
+  const budgetMs = opts.budgetMs || 15000;
+  const excluded = new Set((opts.exclude || []).map(toWss));
+  const allowed = (entry) => !excluded.has(toWss(entry));
+  const prefer = (list) => {
+    const ok = list.filter(allowed);
+    return [...ok.filter((e) => !bad.has(e)), ...ok.filter((e) => bad.has(e))];
+  };
+  const apply = (entry) => {
+    const url = toWss(entry);
+    network.set_websocket(url);
+    try { network.set_wisp_pool([url]); } catch {}
+    store.set("WB_LAST", { entry, ts: Date.now() });
+    return url;
+  };
+  const search = async () => {
+    const last = store.get("WB_LAST");
+    if (last && last.entry && allowed(last.entry) && !bad.has(last.entry) && Date.now() - last.ts < 600000 && (await probeWisp(last.entry)) !== null) return apply(last.entry);
+
+    say("Syncing wisp list…");
+    const synced = await syncStorageList(opts.storageBases ? [...opts.storageBases, ...STORAGE_MIRRORS.filter((m) => !opts.storageBases.includes(m))] : STORAGE_MIRRORS);
+    const all = prefer([...new Set([...synced, ...BUILTIN])]);
+    const primary = all.filter((e) => !isBackup(e));
+    const hit = await firstAlive(primary, say, "Testing wisp servers");
+    if (hit) return apply(hit.entry);
+
+    say("Trying backup wisps…");
+    const remote = await fetchWispList(opts.kstuffBases ? [...opts.kstuffBases, ...KSTUFF_MIRRORS.filter((m) => !opts.kstuffBases.includes(m))] : KSTUFF_MIRRORS);
+    const backups = prefer([...new Set([...all.filter(isBackup), FALLBACK, ...shuffle(remote.filter((u) => !all.includes(u))).slice(0, 16)])]);
+    const bhit = await firstAlive(backups, say, "Testing backup wisps");
+    if (bhit) return apply(bhit.entry);
+    return null;
+  };
+  const timeout = new Promise((r) => setTimeout(() => r(null), budgetMs));
+  try {
+    const url = await Promise.race([search(), timeout]);
+    if (url) return url;
+  } catch (e) { console.warn("[wisp] pick failed", e); }
+  console.warn("[wisp] no wisp validated, using fallback");
+  return apply([FALLBACK, ...BUILTIN.filter(isBackup)].find(allowed) || FALLBACK);
+}
+
+const DIST = "dist/sandstone.mjs";
+const BASES = [
+  "https://cdn.jsdelivr.net/gh/lotsacookie/Singuloxy@main/",
+  "https://fastly.jsdelivr.net/gh/lotsacookie/Singuloxy@main/",
+];
+
+const withTimeout = (p, ms, label) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(label + " timed out")), ms); })]).finally(() => clearTimeout(t)); };
+
+async function loadSandstone(log) {
+  try { return await Promise.any(BASES.map((b) => withTimeout(import(b + DIST), 12000, "proxy script"))); }
+  catch { log("[proxy] CDN import failed, trying GitHub raw"); }
+  const r = await withTimeout(fetch("https://raw.githubusercontent.com/lotsacookie/Singuloxy/main/" + DIST), 12000, "GitHub raw");
+  const code = await r.text();
+  return import(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+}
+
+let ready = null, state = null, rotating = null;
+async function verifyWisp(libcurl) {
+  const t0 = performance.now();
+  const r = await withTimeout(libcurl.fetch("https://api-prod.chikiigame.com/", { method: "GET", redirect: "manual" }), 10000, "proxy check");
+  await withTimeout(r.text(), 8000, "proxy check");
+  return Math.round(performance.now() - t0);
+}
+async function connectWisp(st, say, log) {
+  for (let i = 0; i < 4; i++) {
+    const wisp = await pickWisp(st.network, say, { exclude: st.tried, budgetMs: 12000 });
+    say("Checking proxy…");
+    try { const ms = await verifyWisp(st.libcurl); log("[proxy] wisp", String(wisp), ms + "ms"); st.wisp = String(wisp); return; }
+    catch (e) { log("[proxy] wisp failed check", String(wisp), (e && e.message) || e); bad.add(wisp); st.tried.push(wisp); }
+  }
+  throw new Error("No working proxy found. Reload to try again.");
+}
+function getProxy({ log = () => {}, say = () => {} } = {}) {
+  return (ready ||= (async () => {
+    const t0 = Date.now(), say2 = (t) => say(t + " (" + Math.round((Date.now() - t0) / 1000) + "s)");
+    say2("Loading proxy…");
+    const sandstone = await loadSandstone(log);
+    provisionalWisp(sandstone.network);
+    for (let i = 0; i < 150 && !sandstone.libcurl.ready; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!sandstone.libcurl.ready) throw new Error("libcurl did not load");
+    state = { libcurl: sandstone.libcurl, network: sandstone.network, wisp: "", tried: [] };
+    await connectWisp(state, say2, log);
+    return state;
+  })().catch((e) => { ready = null; throw e; }));
+}
+async function rotateProxy(log = () => {}, say = () => {}) {
+  if (!state) return getProxy({ log, say });
+  if (rotating) return rotating;
+  rotating = (async () => {
+    log("[proxy] switching wisp");
+    if (state.wisp) { bad.add(state.wisp); state.tried.push(state.wisp); }
+    if (state.tried.length > 6) state.tried.length = 0;
+    await connectWisp(state, say, log);
+    return state;
+  })().finally(() => { rotating = null; });
+  return rotating;
+}
+window.__getProxy = getProxy;
+window.__rotateProxy = rotateProxy;
+const SCHEMA = {"nested":{"yunpb":{"nested":{"AccountLoginReq":{"fields":{"loginType":{"type":"LoginType","id":1},"country":{"type":"string","id":2},"phone":{"type":"string","id":3},"password":{"type":"string","id":4},"deviceId":{"type":"string","id":5},"deviceType":{"type":"uint32","id":6},"timestamp":{"type":"int64","id":7},"code":{"type":"string","id":8},"canMultipleServer":{"type":"int32","id":9},"serverSerialId":{"type":"int32","id":10},"computerName":{"type":"string","id":11},"appleAccountInfo":{"type":"AppleAccountInfo","id":12},"inviteId":{"type":"int64","id":13},"activityId":{"type":"int32","id":14},"inviteType":{"type":"int32","id":15},"activityChannel":{"type":"int32","id":16},"passwordMd5":{"type":"string","id":17},"isEncrypt":{"type":"bool","id":18},"sign":{"type":"string","id":19}}},"AccountLoginRes":{"fields":{"key":{"type":"string","id":2},"isNewUser":{"type":"bool","id":3},"cancelFinishTimestamp":{"type":"int64","id":4},"registerFlowType":{"type":"int32","id":5},"userId":{"type":"int64","id":6},"isFirstRegister":{"type":"bool","id":7}}},"AppleAccountInfo":{"fields":{"identityToken":{"type":"string","id":1},"authorizationCode":{"type":"string","id":2},"appleId":{"type":"string","id":3}}},"CommunityBase":{"fields":{"communityId":{"type":"int32","id":1},"name":{"type":"string","id":2},"labelsOpt":{"rule":"repeated","type":"CommunityLabel","id":3},"likeCount":{"type":"int32","id":4},"onlineNum":{"type":"int32","id":5},"totalNum":{"type":"int32","id":6},"icon":{"type":"string","id":7},"deepLink":{"type":"string","id":8},"isJoined":{"type":"bool","id":9},"background":{"type":"string","id":10},"noDisturbing":{"type":"bool","id":11},"gameInfoId":{"type":"int32","id":12},"selectOnlineGame":{"type":"bool","id":13},"tag":{"type":"GameGoodsTag","id":14},"tagStartTime":{"type":"int64","id":15},"tagEndTime":{"type":"int64","id":16},"addWishTime":{"type":"int64","id":17},"hasGames":{"type":"bool","id":18},"gameVideoUrl":{"type":"string","id":19},"optLangNames":{"keyType":"string","type":"string","id":20},"isNewExpAt":{"type":"int64","id":21},"isUpdateExpAt":{"type":"int64","id":22},"onlineTime":{"type":"int64","id":23}}},"CommunityLabel":{"fields":{"labelId":{"type":"int64","id":1},"desc":{"type":"string","id":2},"icon":{"type":"string","id":3},"num":{"type":"int32","id":4},"sort":{"type":"int32","id":5}}},"GameGoodsTag":{"values":{"None":0,"Sale":1,"New":2,"Restock":3,"Event":4}},"GameLibraryCommunity":{"fields":{"icon":{"type":"string","id":1},"name":{"type":"string","id":2},"onlineNum":{"type":"int32","id":3},"allNum":{"type":"int32","id":4},"tags":{"rule":"repeated","type":"TagInfo","id":5},"communityId":{"type":"int32","id":6},"isJoin":{"type":"bool","id":7},"isCanPlay":{"type":"bool","id":8},"deepLink":{"type":"string","id":9},"isNew":{"type":"bool","id":11},"isUpdate":{"type":"bool","id":12},"onlineTime":{"type":"string","id":13},"sort":{"type":"int32","id":14},"roomNum":{"type":"int32","id":15},"coverImageUrl":{"type":"string","id":16},"logoUrl":{"type":"string","id":17}}},"GetMailCodeReq":{"fields":{"mail":{"type":"string","id":1},"lang":{"type":"string","id":2},"type":{"type":"MailCodeType","id":3}}},"GetMailCodeRes":{"fields":{"resStatus":{"type":"MailResStatus","id":1}}},"GetNewGameLibraryReq":{"fields":{"tagId":{"type":"int32","id":1},"page":{"type":"int32","id":2},"filterType":{"type":"int32","id":3}}},"GetNewGameLibraryRes":{"fields":{"allTags":{"rule":"repeated","type":"TagInfo","id":1},"communitys":{"rule":"repeated","type":"GameLibraryCommunity","id":2},"more":{"type":"bool","id":3},"page":{"type":"int32","id":4},"tagId":{"type":"int32","id":5}}},"LoginType":{"values":{"ACCOUNT_LOGIN":0,"CODE_LOGIN":1,"EXPER_LOGIN":2,"SERVER_LOGIN":3,"WECHAT_LOGIN":4,"QQ_LOGIN":5,"DAEMON_LOGIN":6,"SERVER_HOST_LOGIN":7,"APPLEID_LOGIN":8,"GOOGLE_LOGIN":9,"FACEBOOK_LOGIN":10,"INNER_LOGIN":11,"MAIL_LOGIN":12}},"MailCodeType":{"values":{"MCT_TYPE_LOGIN":0,"MCT_TYPE_BIND_MAIL":1,"MCT_TYPE_BIND_MODIFY_PWD":2,"MCT_TYPE_UNBIND_MODIFY_PWD":3,"MCT_TYPE_MODIFY_BIND_MAIL":4,"MCT_TYPE_CANCEL_ACCOUNT":5}},"MailResStatus":{"values":{"MAIL_CODE_SEND_SUCC":0,"MAIL_CODE_SEND_FAILED":1}},"RPCInput":{"fields":{"obj":{"type":"string","id":1},"func":{"type":"string","id":2},"req":{"type":"bytes","id":3},"opt":{"keyType":"string","type":"string","id":4}}},"RPCOutput":{"fields":{"ret":{"type":"int32","id":1},"rsp":{"type":"bytes","id":2},"opt":{"keyType":"string","type":"string","id":3},"desc":{"type":"string","id":4},"obj":{"type":"string","id":5},"func":{"type":"string","id":6}}},"SearchCommunityData":{"fields":{"baseInfo":{"type":"CommunityBase","id":1}}},"SearchCommunityReq":{"fields":{"searchMsg":{"type":"string","id":1},"filterType":{"type":"int32","id":2},"page":{"type":"int32","id":3},"pageSize":{"type":"int32","id":4}}},"SearchCommunityRes":{"fields":{"communityList":{"rule":"repeated","type":"SearchCommunityData","id":1},"webCommunitySearchList":{"rule":"repeated","type":"GameLibraryCommunity","id":2}}},"TagInfo":{"fields":{"tag":{"type":"int32","id":1},"name":{"type":"string","id":2},"sort":{"type":"int32","id":3},"icon":{"type":"string","id":4}}}}}}};
+function makeChikiiCore(protobuf, SCHEMA) {
+  const root = protobuf.Root.fromJSON(SCHEMA);
+  const T = (n) => root.lookupType("yunpb." + n);
+  const E = (n) => root.lookupEnum("yunpb." + n).values;
+
+  function md5(str) {
+    const enc = new TextEncoder().encode(str), n = enc.length;
+    const words = new Int32Array((((n + 8) >>> 6) + 1) * 16);
+    for (let i = 0; i < n; i++) words[i >> 2] |= enc[i] << ((i % 4) * 8);
+    words[n >> 2] |= 0x80 << ((n % 4) * 8);
+    words[words.length - 2] = n * 8;
+    const K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0);
+    const S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+    let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+    for (let o = 0; o < words.length; o += 16) {
+      let A = a0, B = b0, C = c0, D = d0;
+      for (let i = 0; i < 64; i++) {
+        let F, g;
+        if (i < 16) { F = (B & C) | (~B & D); g = i; }
+        else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+        else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+        else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+        F = (F + A + K[i] + words[o + g]) | 0;
+        A = D; D = C; C = B;
+        const s = S[(i >> 4) * 4 + (i % 4)];
+        B = (B + ((F << s) | (F >>> (32 - s)))) | 0;
+      }
+      a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+    }
+    return [a0, b0, c0, d0].map((v) => { let h = ""; for (let i = 0; i < 4; i++) h += ((v >>> (i * 8)) & 255).toString(16).padStart(2, "0"); return h; }).join("");
+  }
+
+  function encodeCall({ server, func, req, data, token, client }) {
+    const reqT = T(req), bad = reqT.verify(data || {});
+    if (bad) throw new Error("Bad request (" + req + "): " + bad);
+    const bytes = reqT.encode(reqT.create(data || {})).finish();
+    const rpc = T("RPCInput");
+    return rpc.encode(rpc.create({ obj: server, func, req: bytes, opt: { "X-Token": token || "", client } })).finish();
+  }
+
+  function decodeOut(buf, res) {
+    const out = T("RPCOutput").toObject(T("RPCOutput").decode(new Uint8Array(buf)), { defaults: true });
+    if (out.ret !== 0) { const e = new Error(out.desc || ("Request failed (" + out.ret + ")")); e.ret = out.ret; throw e; }
+    return out.rsp && out.rsp.length ? T(res).toObject(T(res).decode(out.rsp), { defaults: true, longs: Number }) : {};
+  }
+
+  return { md5, encodeCall, decodeOut, E };
+}
+
+const API = "https://api-prod.chikiigame.com/proxyyun";
+const CLIENT = "web;web;;1.0.0;1.0.0.0";
+const SESSION_KEY = "chikii.session";
+const core = makeChikiiCore(protobuf, SCHEMA);
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $("status").textContent = t || ""; };
+const log = (...a) => console.log(...a);
+
+let session = (() => { try { return JSON.parse(localStorage.getItem(SESSION_KEY)) || null; } catch { return null; } })();
+const saveSession = (s) => { session = s; try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch {} renderUser(); };
+
+async function rpc(server, func, req, res, data, retry = true) {
+  const body = core.encodeCall({ server, func, req, data, token: session && session.key, client: CLIENT });
+  try {
+    const { libcurl } = await getProxy({ log, say });
+    const r = await withTimeout(libcurl.fetch(API, {
+      method: "POST", redirect: "follow", body,
+      headers: { "Content-Type": "application/protobuf", "X-Token": (session && session.key) || "", client: CLIENT, language: "en" },
+    }), 30000, "Request");
+    if (r.status !== 200) throw new Error("Server returned HTTP " + r.status);
+    const out = core.decodeOut(await r.arrayBuffer(), res);
+    say("");
+    return out;
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    if (retry && !("ret" in e) && /error code|timed out|websocket|wisp/i.test(m)) {
+      log("[proxy] request failed (" + m + "), switching proxy and retrying once");
+      await rotateProxy(log, say);
+      return rpc(server, func, req, res, data, false);
+    }
+    throw e;
+  }
+}
+
+const api = {
+  login: (d) => rpc("chikii.auth.AuthExtObj", "Login", "AccountLoginReq", "AccountLoginRes", { deviceType: 4, activityChannel: 0, ...d }),
+  mailCode: (mail) => rpc("chikii.mail.MailExtObj", "GetMailCode", "GetMailCodeReq", "GetMailCodeRes", { mail, lang: "en", type: core.E("MailCodeType").MCT_TYPE_LOGIN }),
+  library: (tagId, page) => rpc("chikii.web.WebExtObj", "GetNewGameLibrary", "GetNewGameLibraryReq", "GetNewGameLibraryRes", { tagId, page, filterType: 0 }),
+  search: (q, page) => rpc("chikii.search.SearchExtObj", "SearchCommunity", "SearchCommunityReq", "SearchCommunityRes", { searchMsg: q, filterType: 0, page, pageSize: 24 }),
+};
+
+/* ---------- UI helpers ---------- */
+const h = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+  return n;
+};
+let toastTimer = 0;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 4000); }
+const errText = (e) => (e && (e.message || e.desc)) || "Something went wrong";
+
+function card(g) {
+  const img = g.coverImageUrl || g.logoUrl || g.icon || "";
+  const online = g.onlineNum ? g.onlineNum + " online" : "";
+  return h("article", { className: "card" },
+    h("div", { className: "thumb" }, img ? h("img", { src: img, alt: "", loading: "lazy", referrerPolicy: "no-referrer", onerror() { this.remove(); } }) : null),
+    h("div", { className: "meta" },
+      h("h3", {}, g.name || "Untitled"),
+      h("p", {}, [online, (g.tags || []).slice(0, 2).map((t) => t.name).filter(Boolean).join(" · ")].filter(Boolean).join(" — ")),
+      g.isNew ? h("span", { className: "pill" }, "New") : null));
+}
+const fromSearch = (r) => (r.webCommunitySearchList && r.webCommunitySearchList.length
+  ? r.webCommunitySearchList
+  : (r.communityList || []).map((c) => c.baseInfo && ({ name: c.baseInfo.name, icon: c.baseInfo.icon, onlineNum: c.baseInfo.onlineNum, communityId: c.baseInfo.communityId, coverImageUrl: c.baseInfo.background })).filter(Boolean));
+
+/* ---------- browse + search ---------- */
+const view = { mode: "browse", tagId: 0, page: 1, q: "", more: false, busy: false, base: 1 };
+
+function renderTags(tags) {
+  const box = $("tags"); box.replaceChildren();
+  const mk = (id, name) => h("button", { className: "chip" + (view.tagId === id && view.mode === "browse" ? " on" : ""), onclick: () => { $("q").value = ""; loadBrowse(id, true); } }, name);
+  box.append(mk(0, "All"), ...tags.slice().sort((a, b) => a.sort - b.sort).map((t) => mk(t.tag, t.name || "Tag " + t.tag)));
+}
+function setGrid(list, append) {
+  const grid = $("grid");
+  if (!append) grid.replaceChildren();
+  list.forEach((g) => grid.append(card(g)));
+  $("empty").hidden = grid.children.length > 0;
+  $("more").hidden = !view.more;
+}
+async function loadBrowse(tagId, reset) {
+  if (view.busy) return; view.busy = true;
+  Object.assign(view, { mode: "browse", tagId });
+  if (reset) view.page = view.base;
+  try {
+    say("Loading games…");
+    let r = await api.library(tagId, view.page);
+    if (reset && !r.communitys.length && view.base === 1) { view.base = 0; view.page = 0; r = await api.library(tagId, 0); }
+    view.more = r.more; view.page = (r.page || view.page) + 1;
+    if (reset && r.allTags.length) renderTags(r.allTags); else if (reset) renderTags([]);
+    setGrid(r.communitys, !reset);
+  } catch (e) { toast(errText(e)); say(""); } finally { view.busy = false; }
+}
+async function loadSearch(q, reset) {
+  if (view.busy) return; view.busy = true;
+  Object.assign(view, { mode: "search", q });
+  if (reset) view.page = 1;
+  try {
+    say("Searching…");
+    const r = await api.search(q, view.page);
+    const list = fromSearch(r);
+    view.more = list.length >= 24; view.page += 1;
+    renderTags([]);
+    setGrid(list, !reset);
+  } catch (e) { toast(errText(e)); say(""); } finally { view.busy = false; }
+}
+
+$("searchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  q ? loadSearch(q, true) : loadBrowse(0, true);
+});
+$("more").addEventListener("click", () => view.mode === "search" ? loadSearch(view.q, false) : loadBrowse(view.tagId, false));
+
+/* ---------- auth ---------- */
+let authTab = "in", codeTimer = 0;
+function setTab(t) {
+  authTab = t;
+  $("tabIn").classList.toggle("on", t === "in"); $("tabUp").classList.toggle("on", t === "up");
+  $("pwRow").hidden = t !== "in"; $("codeRow").hidden = t !== "up";
+  $("authSubmit").textContent = t === "in" ? "Sign in" : "Create account";
+  $("authHint").textContent = t === "in" ? "" : "We email you a code. If the address is new, an account is created.";
+  $("authErr").textContent = "";
+}
+$("tabIn").onclick = () => setTab("in"); $("tabUp").onclick = () => setTab("up");
+const openAuth = (t) => { setTab(t); $("dlg").showModal(); $("email").focus(); };
+$("btnIn").onclick = () => openAuth("in"); $("btnUp").onclick = () => openAuth("up");
+$("authClose").onclick = () => $("dlg").close();
+
+$("sendCode").onclick = async () => {
+  const mail = $("email").value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { $("authErr").textContent = "Enter a valid email first."; return; }
+  const b = $("sendCode"); b.disabled = true; $("authErr").textContent = "";
+  try {
+    const r = await api.mailCode(mail);
+    if (r.resStatus !== 0) throw new Error("Could not send the code.");
+    let left = 60; b.textContent = "Sent (" + left + "s)";
+    codeTimer = setInterval(() => { left--; if (left <= 0) { clearInterval(codeTimer); b.disabled = false; b.textContent = "Send code"; } else b.textContent = "Sent (" + left + "s)"; }, 1000);
+  } catch (e) { $("authErr").textContent = errText(e); b.disabled = false; }
+};
+
+$("authForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const mail = $("email").value.trim(), L = core.E("LoginType");
+  const btn = $("authSubmit"); btn.disabled = true; $("authErr").textContent = "";
+  try {
+    let d;
+    if (authTab === "in") {
+      const pw = $("pw").value;
+      if (!mail || !pw) throw new Error("Enter your email and password.");
+      d = { loginType: L.INNER_LOGIN, phone: mail, password: pw, passwordMd5: core.md5(pw), code: "" };
+    } else {
+      const code = $("code").value.trim();
+      if (!mail || !code) throw new Error("Enter your email and the code we sent.");
+      d = { loginType: L.MAIL_LOGIN, phone: mail, code, password: "", passwordMd5: "" };
+    }
+    const r = await api.login(d);
+    if (!r.key) throw new Error("Login did not return a session.");
+    saveSession({ key: r.key, userId: r.userId, email: mail });
+    $("dlg").close(); $("pw").value = ""; $("code").value = "";
+    toast(r.isNewUser ? "Account created. Welcome!" : "Signed in.");
+  } catch (e2) { $("authErr").textContent = errText(e2); } finally { btn.disabled = false; }
+});
+
+function renderUser() {
+  const on = !!session;
+  $("guest").hidden = on; $("user").hidden = !on;
+  $("who").textContent = on ? (session.email || "Account " + session.userId) : "";
+}
+$("btnOut").onclick = () => { saveSession(null); toast("Signed out."); };
+
+renderUser();
+say("Connecting…");
+loadBrowse(0, true);
+
+</script>
+</body>
+</html>
