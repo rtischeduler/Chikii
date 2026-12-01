@@ -437,7 +437,12 @@ function makeChikiiCore(protobuf, SCHEMA) {
 }
 
 const API = "https://api-prod.chikiigame.com/proxyyun";
-const CLIENT = "web;web;;1.0.0;1.0.0.0";
+const DEVICE_NAME = "Chikii";
+const DEVICE_ID = (() => {
+  const fresh = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+  try { let v = localStorage.getItem("chikii.device"); if (!/^[0-9a-f]{16}$/.test(v || "")) { v = fresh; localStorage.setItem("chikii.device", v); } return v; } catch { return fresh; }
+})();
+const CLIENT = `web;${DEVICE_NAME};${DEVICE_ID};1.0.0;1.0.0.0`;
 const SESSION_KEY = "chikii.session";
 const core = makeChikiiCore(protobuf, SCHEMA);
 const $ = (id) => document.getElementById(id);
@@ -471,7 +476,7 @@ async function rpc(server, func, req, res, data, retry = true) {
 }
 
 const api = {
-  login: (d) => rpc("chikii.auth.AuthExtObj", "Login", "AccountLoginReq", "AccountLoginRes", { deviceType: 4, activityChannel: 0, ...d }),
+  login: (d) => rpc("chikii.auth.AuthExtObj", "Login", "AccountLoginReq", "AccountLoginRes", { deviceType: 4, activityChannel: 0, deviceId: DEVICE_ID, computerName: DEVICE_NAME, ...d }),
   mailCode: (mail) => rpc("chikii.mail.MailExtObj", "GetMailCode", "GetMailCodeReq", "GetMailCodeRes", { mail, lang: "en", type: core.E("MailCodeType").MCT_TYPE_LOGIN }),
   library: (tagId, page) => rpc("chikii.web.WebExtObj", "GetNewGameLibrary", "GetNewGameLibraryReq", "GetNewGameLibraryRes", { tagId, page, filterType: 0 }),
   search: (q, page) => rpc("chikii.search.SearchExtObj", "SearchCommunity", "SearchCommunityReq", "SearchCommunityRes", { searchMsg: q, filterType: 0, page, pageSize: 24 }),
