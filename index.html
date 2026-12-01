@@ -35,7 +35,6 @@ dialog::backdrop{background:#0009}
 #authErr{color:#ff6b7a;min-height:20px;font-size:13px}#authHint{color:var(--mut);font-size:12px;margin:0 0 8px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-#region{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;max-width:150px}
 [hidden]{display:none!important}
 @media (max-width:560px){.logo{display:none}#who{display:none}}
 </style>
@@ -44,17 +43,6 @@ dialog::backdrop{background:#0009}
 <header>
   <span class="logo">Chikii</span>
   <form id="searchForm"><input id="q" type="search" placeholder="Search games" autocomplete="off"></form>
-  <select id="region" title="Proxy region" aria-label="Proxy region">
-    <option value="">Region: off</option>
-    <option value="default">Default</option>
-    <option value="nyc">New York City</option>
-    <option value="sv">Silicon Valley</option>
-    <option value="montreal">Montreal</option>
-    <option value="stockholm">Stockholm</option>
-    <option value="tokyo">Tokyo</option>
-    <option value="singapore">Singapore</option>
-    <option value="telaviv">Tel Aviv</option>
-  </select>
   <div class="bar" id="guest"><button id="btnIn">Sign in</button><button id="btnUp" class="primary">Sign up</button></div>
   <div class="bar" id="user" hidden><span id="who"></span><button id="btnOut">Sign out</button></div>
 </header>
@@ -356,37 +344,6 @@ async function loadSandstone(log) {
 }
 
 let ready = null, state = null, rotating = null;
-
-const REGION_KEY = "chikii.region", REGION_HOST = "frogiesarcade.win";
-const REGIONS = { default: "/tvv4up/", nyc: "/c0vsgo/", sv: "/0t425w/", stockholm: "/9dyy9e/", tokyo: "/fjmrut/", montreal: "/v1bmez/", singapore: "/tt198v/", telaviv: "/29pdos/" };
-const regionKey = () => { try { const v = localStorage.getItem(REGION_KEY); return v && REGIONS[v] ? v : ""; } catch { return ""; } };
-const regionUrl = () => { const k = regionKey(); return k ? "wss://" + REGION_HOST + REGIONS[k] : null; };
-const setRegion = (v) => { try { if (REGIONS[v]) localStorage.setItem(REGION_KEY, v); else localStorage.removeItem(REGION_KEY); } catch {} };
-let realWS = null, regionDepth = 0;
-function regionSocket(lc, reg, dest) {
-  if (!realWS) realWS = window.WebSocket;
-  const Native = window.WebSocket;
-  regionDepth++;
-  window.WebSocket = function (u, p) { return new lc.WebSocket(u, p); };
-  try { return new lc.wisp.WispWebSocket(reg + dest); } finally { regionDepth--; window.WebSocket = Native; }
-}
-function installRegion(lc) {
-  if (lc.transport !== "wisp" && !(lc.transport && lc.transport.kEdge)) return;
-  const Route = function (target) {
-    const text = String(target);
-    if (regionDepth > 0) {
-      const cur = window.WebSocket;
-      window.WebSocket = realWS || cur;
-      try { return new lc.wisp.WispWebSocket(text); } finally { window.WebSocket = cur; }
-    }
-    const dest = text.slice(text.lastIndexOf("/") + 1);
-    const reg = regionUrl();
-    if (reg && !text.includes(REGION_HOST)) return regionSocket(lc, reg, dest);
-    return new lc.wisp.WispWebSocket(text);
-  };
-  Route.kEdge = true;
-  lc.transport = Route;
-}
 async function verifyWisp(libcurl) {
   const t0 = performance.now();
   const r = await withTimeout(libcurl.fetch("https://api-prod.chikiigame.com/", { method: "GET", redirect: "manual" }), 10000, "proxy check");
@@ -412,7 +369,6 @@ function getProxy({ log = () => {}, say = () => {} } = {}) {
     if (!sandstone.libcurl.ready) throw new Error("libcurl did not load");
     state = { libcurl: sandstone.libcurl, network: sandstone.network, wisp: "", tried: [] };
     await connectWisp(state, say2, log);
-    installRegion(state.libcurl);
     return state;
   })().catch((e) => { ready = null; throw e; }));
 }
@@ -424,7 +380,6 @@ async function rotateProxy(log = () => {}, say = () => {}) {
     if (state.wisp) { bad.add(state.wisp); state.tried.push(state.wisp); }
     if (state.tried.length > 6) state.tried.length = 0;
     await connectWisp(state, say, log);
-    installRegion(state.libcurl);
     return state;
   })().finally(() => { rotating = null; });
   return rotating;
@@ -548,9 +503,6 @@ const h = (tag, props = {}, ...kids) => {
 let toastTimer = 0;
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 4000); }
 const errText = (e) => (e && (e.message || e.desc)) || "Something went wrong";
-const regionSel = $("region");
-regionSel.value = regionKey();
-regionSel.onchange = () => { setRegion(regionSel.value); toast(regionSel.value ? "Region saved, reloading…" : "Region off, reloading…"); setTimeout(() => location.reload(), 400); };
 
 function card(g) {
   const img = g.coverImageUrl || g.logoUrl || g.icon || "";
@@ -630,14 +582,26 @@ const openAuth = (t) => { setTab(t); $("dlg").showModal(); $("email").focus(); }
 $("btnIn").onclick = () => openAuth("in"); $("btnUp").onclick = () => openAuth("up");
 $("authClose").onclick = () => $("dlg").close();
 
+const DEVICE_LIMIT_RE = /reached the limit of receiving email verification codes/i;
 $("sendCode").onclick = async () => {
   const mail = $("email").value.trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { $("authErr").textContent = "Enter a valid email first."; return; }
   const b = $("sendCode"); b.disabled = true; $("authErr").textContent = "";
+  const trySend = async () => { const r = await api.mailCode(mail); if (r.resStatus !== 0) throw new Error("Could not send the code."); };
   try {
-    const r = await api.mailCode(mail);
-    if (r.resStatus !== 0) throw new Error("Could not send the code.");
-    let left = 60; b.textContent = "Sent (" + left + "s)";
+    try {
+      await trySend();
+    } catch (e) {
+      if (!DEVICE_LIMIT_RE.test(errText(e))) throw e;
+      // This message is almost certainly keyed to the proxy's exit IP, not this browser:
+      // Chikii's own web client sends no device-specific data at all (a fixed "web;web;;1.0.0;1.0.0.0"
+      // client string), so a shared proxy IP that another user already used today triggers it on a
+      // first-ever request. Switch to a different proxy server and retry once before giving up.
+      $("authErr").textContent = "Server says this proxy's address hit today's limit — trying a different proxy…";
+      await rotateProxy(log, say);
+      await trySend();
+    }
+    let left = 60; b.textContent = "Sent (" + left + "s)"; $("authErr").textContent = "";
     codeTimer = setInterval(() => { left--; if (left <= 0) { clearInterval(codeTimer); b.disabled = false; b.textContent = "Send code"; } else b.textContent = "Sent (" + left + "s)"; }, 1000);
   } catch (e) { $("authErr").textContent = errText(e); b.disabled = false; }
 };
