@@ -442,7 +442,9 @@ const DEVICE_ID = (() => {
   const fresh = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
   try { let v = localStorage.getItem("chikii.device"); if (!/^[0-9a-f]{16}$/.test(v || "")) { v = fresh; localStorage.setItem("chikii.device", v); } return v; } catch { return fresh; }
 })();
-const CLIENT = `web;${DEVICE_NAME};${DEVICE_ID};1.0.0;1.0.0.0`;
+const CLIENT = "web;web;;1.0.0;1.0.0.0";
+const SITE_ORIGIN = "https://www.chikiigame.com";
+const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const SESSION_KEY = "chikii.session";
 const core = makeChikiiCore(protobuf, SCHEMA);
 const $ = (id) => document.getElementById(id);
@@ -458,7 +460,17 @@ async function rpc(server, func, req, res, data, retry = true) {
     const { libcurl } = await getProxy({ log, say });
     const r = await withTimeout(libcurl.fetch(API, {
       method: "POST", redirect: "follow", body,
-      headers: { "Content-Type": "application/protobuf", "X-Token": (session && session.key) || "", client: CLIENT, language: "en" },
+      headers: {
+        "Content-Type": "application/protobuf",
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Origin": SITE_ORIGIN,
+        "Referer": SITE_ORIGIN + "/",
+        "User-Agent": BROWSER_UA,
+        "X-Token": (session && session.key) || "",
+        client: CLIENT,
+        language: "en",
+      },
     }), 30000, "Request");
     if (r.status !== 200) throw new Error("Server returned HTTP " + r.status);
     const out = core.decodeOut(await r.arrayBuffer(), res);
